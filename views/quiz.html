@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>퀴즈</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Pretendard',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#dbeafe,#eef2ff);
+}
+
+.container{
+    width:1000px;
+    background:white;
+    border-radius:32px;
+    padding:50px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.08);
+}
+
+.subject{
+    color:#3b82f6;
+    font-size:18px;
+    font-weight:800;
+}
+
+.question-number{
+    margin-top:10px;
+    font-size:34px;
+    font-weight:900;
+}
+
+.progress{
+    width:100%;
+    height:12px;
+    background:#e2e8f0;
+    border-radius:999px;
+    overflow:hidden;
+    margin-top:25px;
+}
+
+.progress-fill{
+    height:100%;
+    background:linear-gradient(90deg,#3b82f6,#6366f1);
+    transition:0.3s;
+}
+
+.question{
+    margin-top:40px;
+    font-size:28px;
+    font-weight:700;
+}
+
+.options{
+    margin-top:30px;
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+}
+
+.option{
+    padding:22px;
+    border-radius:18px;
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.option:hover{
+    background:#eff6ff;
+    border-color:#3b82f6;
+}
+
+.option.selected{
+    background:#dbeafe;
+    border:2px solid #3b82f6;
+    font-weight:700;
+}
+body.dark .option.selected{
+
+
+color:white;
+
+border:2px solid #93c5fd;
+
+font-weight:700;
+
+}
+
+.bottom{
+    margin-top:40px;
+    display:flex;
+    justify-content:space-between;
+}
+
+.btn{
+    width:140px;
+    height:52px;
+    border:none;
+    border-radius:16px;
+    font-size:16px;
+    font-weight:700;
+    cursor:pointer;
+}
+
+.prev{
+    background:#e2e8f0;
+}
+
+.next{
+    color:white;
+    background:linear-gradient(90deg,#3b82f6,#6366f1);
+}
+
+/* 다크모드 */
+
+body.dark{
+    background:linear-gradient(135deg,#0f172a,#111827);
+}
+
+body.dark .container{
+    background:rgba(17,24,39,0.95);
+    border:1px solid rgba(255,255,255,0.06);
+}
+
+body.dark .subject,
+body.dark .question-number,
+body.dark .question{
+    color:white;
+}
+
+body.dark .option{
+    background:rgba(30,41,59,0.95);
+    border:1px solid rgba(255,255,255,0.06);
+    color:white;
+}
+
+body.dark .option:hover{
+    background:#1e293b;
+}
+
+body.dark .prev{
+    background:#334155;
+    color:white;
+}
+
+/* 테마 버튼 */
+
+.theme-btn{
+
+    position:absolute;
+
+    top:25px;
+    right:25px;
+
+    width:50px;
+    height:50px;
+
+    border:none;
+
+    border-radius:14px;
+
+    cursor:pointer;
+
+    font-size:18px;
+
+    background:white;
+
+    z-index:100;
+}
+
+body.dark .theme-btn{
+
+    background:#1e293b;
+
+    color:white;
+}
+</style>
+</head>
+
+<body>
+    <button class="theme-btn" onclick="toggleTheme()">
+        ⚪
+        </button>
+
+<div class="container">
+
+    <div class="subject" id="subjectTitle"></div>
+
+    <div class="question-number" id="questionNumber"></div>
+
+    <div class="progress">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="question" id="question"></div>
+
+    <div class="options" id="options"></div>
+
+    <div class="bottom">
+
+        <button class="btn prev" onclick="prevQuestion()">
+            이전
+        </button>
+
+        <button class="btn next" onclick="nextQuestion()">
+            다음
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+/* 과목 확인 */
+
+const params =
+    new URLSearchParams(window.location.search);
+
+const subject =
+    params.get("subject");
+
+/* 문제은행 */
+
+const questionBank = {
+
+html:[
+
+{
+question:"새 탭에서 링크를 열기 위한 target 값은?",
+options:[
+"_blank",
+"_new",
+"_self",
+"_top"
+],
+answer:0
+},
+
+{
+question:"HTML에서 순서 있는 목록 태그는?",
+options:[
+"<ul>",
+"<ol>",
+"<li>",
+"<list>"
+],
+answer:1
+},
+
+{
+question:"줄바꿈 태그는?",
+options:["<p>","<br>","<hr>","<div>"],
+answer:1
+},
+
+{
+question:"이미지를 삽입하는 태그는?",
+options:["<img>","<image>","<picture>","<src>"],
+answer:0
+},
+
+{
+question:"하이퍼링크 태그는?",
+options:["<link>","<href>","<a>","<url>"],
+answer:2
+},
+
+{
+question:"목록을 만드는 태그는?",
+options:["<list>","<ul>","<ol>","둘 다"],
+answer:3
+},
+
+{
+question:"문단 태그는?",
+options:["<span>","<p>","<text>","<section>"],
+answer:1
+},
+
+{
+question:"HTML 파일 확장자는?",
+options:[".css",".js",".html",".xml"],
+answer:2
+},
+
+{
+question:"표를 만드는 태그는?",
+options:["<table>","<tb>","<tr>","<td>"],
+answer:0
+},
+
+{
+question:"입력창 태그는?",
+options:["<form>","<input>","<textarea>","<button>"],
+answer:1
+},
+
+{
+question:"체크박스 타입은?",
+options:["check","checkbox","tick","choice"],
+answer:1
+},
+
+{
+question:"버튼 태그는?",
+options:["<btn>","<button>","<inputbutton>","<click>"],
+answer:1
+},
+
+{
+question:"제목 태그는 몇 단계까지 존재하는가?",
+options:["3","4","5","6"],
+answer:3
+},
+
+{
+question:"주석 문법은?",
+options:["//","/* */","<!-- -->","#"],
+answer:2
+},
+
+{
+question:"HTML은 무엇의 약자인가?",
+options:[
+"Hyper Text Markup Language",
+"High Text Markup Language",
+"Hyper Tool Markup Language",
+"Home Text Markup Language"
+],
+answer:0
+},
+
+{
+question:"가장 큰 제목 태그는?",
+options:["h1","h2","h3","h4"],
+answer:0
+},
+
+{
+question:"폼을 만드는 태그는?",
+options:["<form>","<input>","<fieldset>","<label>"],
+answer:0
+},
+
+{
+question:"가로선을 그리는 태그는?",
+options:["<line>","<hr>","<br>","<border>"],
+answer:1
+},
+
+{
+question:"페이지 제목을 지정하는 태그는?",
+options:["<meta>","<title>","<head>","<caption>"],
+answer:1
+},
+
+{
+question:"본문 영역 태그는?",
+options:["<body>","<main>","<content>","<section>"],
+answer:0
+}
+],
+
+css:[
+{
+question:"CSS의 약자는?",
+options:[
+"Cascading Style Sheets",
+"Creative Style Sheets",
+"Computer Style Sheets",
+"Color Style Sheets"
+],
+answer:0
+},
+
+{
+question:"글자 색상을 지정하는 속성은?",
+options:[
+"font-color",
+"text-color",
+"color",
+"background-color"
+],
+answer:2
+},
+
+{
+question:"배경색 속성은?",
+options:[
+"bgcolor",
+"background",
+"background-color",
+"color"
+],
+answer:2
+},
+
+{
+question:"글자 크기 속성은?",
+options:[
+"text-size",
+"font-size",
+"size",
+"font"
+],
+answer:1
+},
+
+{
+question:"가로 정렬 속성은?",
+options:[
+"text-align",
+"align",
+"justify",
+"position"
+],
+answer:0
+},
+
+{
+question:"요소를 화면에서 완전히 제거하는 속성은?",
+options:[
+"visibility:hidden",
+"display:none",
+"opacity:0",
+"display:hidden"
+],
+answer:1
+},
+
+{
+question:"여백 바깥쪽 속성은?",
+options:[
+"padding",
+"margin",
+"border",
+"space"
+],
+answer:1
+},
+
+{
+question:"여백 안쪽 속성은?",
+options:[
+"padding",
+"margin",
+"border",
+"inside"
+],
+answer:0
+},
+
+{
+question:"테두리 속성은?",
+options:[
+"outline",
+"border",
+"frame",
+"line"
+],
+answer:1
+},
+
+{
+question:"배치 방식 Flexbox 선언은?",
+options:[
+"display:flex",
+"flex:true",
+"layout:flex",
+"display:flexbox"
+],
+answer:0
+},
+
+{
+question:"글자 굵기 속성은?",
+options:[
+"font-bold",
+"font-weight",
+"weight",
+"bold"
+],
+answer:1
+},
+
+{
+question:"배경 이미지 속성은?",
+options:[
+"image",
+"background-image",
+"img",
+"bg-image"
+],
+answer:1
+},
+
+{
+question:"요소 너비 속성은?",
+options:[
+"length",
+"size",
+"width",
+"w"
+],
+answer:2
+},
+
+{
+question:"요소 높이 속성은?",
+options:[
+"height",
+"h",
+"length",
+"size"
+],
+answer:0
+},
+
+{
+question:"둥근 모서리 속성은?",
+options:[
+"radius",
+"round",
+"border-radius",
+"corner"
+],
+answer:2
+},
+
+{
+question:"CSS 파일 확장자는?",
+options:[
+".html",
+".js",
+".css",
+".style"
+],
+answer:2
+},
+
+{
+question:"선택자 id 기호는?",
+options:[
+".",
+"#",
+"*",
+"@"
+],
+answer:1
+},
+
+{
+question:"선택자 class 기호는?",
+options:[
+".",
+"#",
+"*",
+"&"
+],
+answer:0
+},
+
+{
+question:"모든 요소 선택자는?",
+options:[
+"*",
+".",
+"#",
+"all"
+],
+answer:0
+},
+
+{
+question:"CSS는 주로 무엇을 담당하는가?",
+options:[
+"구조",
+"스타일",
+"데이터",
+"서버"
+],
+answer:1
+}
+],
+
+node:[
+{
+question:"Node.js는 무엇인가?",
+options:[
+"JavaScript 실행 환경",
+"데이터베이스",
+"운영체제",
+"웹브라우저"
+],
+answer:0
+},
+
+{
+question:"Node.js의 기본 패키지 관리자는?",
+options:[
+"pip",
+"npm",
+"composer",
+"gradle"
+],
+answer:1
+},
+
+{
+question:"Node.js에서 파일 시스템 모듈은?",
+options:[
+"http",
+"path",
+"fs",
+"os"
+],
+answer:2
+},
+
+{
+question:"웹 서버 생성에 자주 사용하는 프레임워크는?",
+options:[
+"Spring",
+"Django",
+"Express",
+"Laravel"
+],
+answer:2
+},
+
+{
+question:"패키지 설치 명령어는?",
+options:[
+"npm install",
+"npm start",
+"node install",
+"package add"
+],
+answer:0
+},
+
+{
+question:"Node.js의 언어 기반은?",
+options:[
+"Python",
+"Java",
+"JavaScript",
+"C++"
+],
+answer:2
+},
+
+{
+question:"서버 실행 명령어는?",
+options:[
+"npm run",
+"node 파일명",
+"start node",
+"server run"
+],
+answer:1
+},
+
+{
+question:"package.json의 역할은?",
+options:[
+"이미지 저장",
+"프로젝트 정보 관리",
+"DB 관리",
+"HTML 관리"
+],
+answer:1
+},
+
+{
+question:"Express 설치 명령어는?",
+options:[
+"npm install express",
+"node express",
+"express install",
+"npm express"
+],
+answer:0
+},
+
+{
+question:"Node.js는 주로 어디에서 실행되는가?",
+options:[
+"브라우저",
+"서버",
+"모바일",
+"DB"
+],
+answer:1
+}
+]
+
+};
+
+/* 선택 과목 문제 */
+
+const questions =
+    questionBank[subject];
+
+document.getElementById("subjectTitle").innerText =
+    subject.toUpperCase() + " QUIZ";
+
+let currentQuestion = 0;
+
+let userAnswers = [];
+
+function loadQuestion(){
+
+    document.getElementById("questionNumber").innerText =
+        `문제 ${currentQuestion + 1} / ${questions.length}`;
+
+    document.getElementById("question").innerText =
+        questions[currentQuestion].question;
+
+    const progress =
+        ((currentQuestion + 1) / questions.length) * 100;
+
+    document.getElementById("progressFill").style.width =
+        progress + "%";
+
+    const optionsDiv =
+        document.getElementById("options");
+
+    optionsDiv.innerHTML = "";
+
+    questions[currentQuestion].options.forEach(
+        (optionText,index)=>{
+
+            const option =
+                document.createElement("div");
+
+            option.className = "option";
+
+            option.innerText =
+                `${index + 1}. ${optionText}`;
+
+            if(userAnswers[currentQuestion] === index){
+
+                option.classList.add("selected");
+
+            }
+
+            option.addEventListener("click",()=>{
+
+                document
+                    .querySelectorAll(".option")
+                    .forEach(item=>{
+                        item.classList.remove("selected");
+                    });
+
+                option.classList.add("selected");
+
+                userAnswers[currentQuestion] = index;
+
+            });
+
+            optionsDiv.appendChild(option);
+
+        }
+    );
+
+}
+
+function prevQuestion(){
+
+    if(currentQuestion > 0){
+
+        currentQuestion--;
+
+        loadQuestion();
+
+    }
+    else{
+
+        window.location.href = "/category";
+
+    }
+
+}
+
+function nextQuestion(){
+
+if(userAnswers[currentQuestion] === undefined){
+
+    alert("답을 선택해주세요.");
+
+    return;
+
+}
+
+if(currentQuestion < questions.length - 1){
+
+    currentQuestion++;
+
+    loadQuestion();
+
+}
+else{
+
+    let correctCount = 0;
+
+    questions.forEach((question,index)=>{
+
+        if(userAnswers[index] === question.answer){
+
+            correctCount++;
+
+        }
+
+    });
+
+    const score =
+        Math.round(
+            (correctCount / questions.length)
+            * 100
+        );
+
+    localStorage.setItem("score",score);
+    localStorage.setItem("correct",correctCount);
+    localStorage.setItem("total",questions.length);
+
+    window.location.href = "/result";
+
+}
+
+}
+
+loadQuestion();
+function toggleTheme(){
+
+    document.body.classList.toggle("dark");
+
+    const btn =
+        document.querySelector(".theme-btn");
+
+    if(document.body.classList.contains("dark")){
+
+        btn.innerHTML = "⚫";
+
+        localStorage.setItem(
+            "theme",
+            "dark"
+        );
+
+    }
+    else{
+
+        btn.innerHTML = "⚪";
+
+        localStorage.setItem(
+            "theme",
+            "light"
+        );
+
+    }
+
+}
+
+const savedTheme =
+    localStorage.getItem("theme");
+
+if(savedTheme === "dark"){
+
+    document.body.classList.add("dark");
+
+    document.querySelector(".theme-btn")
+        .innerHTML = "⚫";
+
+}
+</script>
+
+</body>
+</html>
